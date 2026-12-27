@@ -1,0 +1,27 @@
+{
+  "name": "bechedaw-server",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev":"node --watch server.ts",
+    "start":"node server.ts",
+    "typecheck":"tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongodb": "^8.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
