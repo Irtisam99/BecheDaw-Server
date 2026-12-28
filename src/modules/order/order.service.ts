@@ -247,6 +247,24 @@ export const requestRefund = async (
     return order;
 };
 
+// Before the buyer pays, a seller must not see where the buyer lives.
+const afterPayment = (field: string) => ({
+    $cond: [
+        { $in: ["$paymentStatus", ["paid", "refunded"]] },
+        `$${field}`,
+        "$$REMOVE", // leaves the field out
+    ],
+});
+const hideUnpaidContact: Document = {
+    $set: {
+        "buyer.email": afterPayment("buyer.email"),
+        "buyer.phone": afterPayment("buyer.phone"),
+        shippingName: afterPayment("shippingName"),
+        shippingPhone: afterPayment("shippingPhone"),
+        shippingAddress: afterPayment("shippingAddress"),
+    },
+};
+
 export const getMySales = async (sellerId: string, query: MyOrders) => {
     const { status, refund, search, page } = query;
     const db = await connectDb();
@@ -272,6 +290,7 @@ export const getMySales = async (sellerId: string, query: MyOrders) => {
             { $set: { orderId: { $toString: "$_id" } } },
             { $match: searchIn(["orderId", "listing.title", "buyer.name"], search) },
             { $sort: { createdAt: -1, _id: -1 } },
+            hideUnpaidContact,
         ],
         page
     );
