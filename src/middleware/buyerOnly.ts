@@ -1,5 +1,5 @@
 import { verifyToken } from "./verifyToken.ts";
 import { verifyUser } from "./verifyUser.ts";
 
-// Logged in + buyer. For things a seller does not need, like applying to sell.
+// Logged in + buyer. For things only a buyer has, like the buyer overview.
 export const buyerOnly = [verifyToken, verifyUser];

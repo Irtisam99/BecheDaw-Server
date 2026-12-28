@@ -52,7 +52,8 @@ export const getAdminStats = async () => {
         groupByMonth(listings, since),
         groupByMonth(orders, since),
         groupByMonth(payments, since, "createdAt", { status: "paid" }),
-        groupByMonth(applications, since, "reviewedAt", { status: "approved" }),
+        // Every new seller, also the ones who did not send an application
+        groupByMonth(users, since, "sellerApprovedAt"),
         // The 5 categories with the most listings
         listings
             .aggregate([

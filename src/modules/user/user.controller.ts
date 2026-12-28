@@ -32,7 +32,7 @@ export const promoteToSeller: RequestHandler = async (req, res) => {
 export const setSellerStatus: RequestHandler = async (req, res) => {
     const id = idSchema.parse(req.params.id);
     const { status } = sellerStatusSchema.parse(req.body);
-    res.json(await userService.setSellerStatus(id, status));
+    res.json(await userService.setSellerStatus(id, status, req.user!.id));
 };
 
 // ---------- My own account ----------

@@ -3,6 +3,7 @@ import { connectDb } from "../../config/db.ts";
 import { AppError } from "../../utils/AppError.ts";
 import { notify } from "../../utils/notify.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
+import { decideApplication } from "../sellerApplication/sellerApplication.service.ts";
 import type { ListUsers, SellerDecision, UpdateMe } from "./user.validation.ts";
 
 export const getUsers = async (query: ListUsers) => {
@@ -109,6 +110,7 @@ export const promoteToSeller = async (id: string) => {
             $set: {
                 role: "seller",
                 sellerStatus: "approved",
+                sellerApprovedAt: new Date(), // for the statistics
                 updatedAt: new Date(),
             },
         },
@@ -140,9 +142,24 @@ const sellerMessages: Record<SellerDecision, string> = {
     suspended: "Your seller account is suspended. You cannot sell for now.",
 };
 
-export const setSellerStatus = async (id: string, status: SellerDecision) => {
+export const setSellerStatus = async (
+    id: string,
+    status: SellerDecision,
+    adminId: string
+) => {
     const _id = new ObjectId(id);
     const db = await connectDb();
+
+    // Did this seller send an application? Then decide that one, so the
+    // application and the account always say the same.
+    if (status !== "suspended") {
+        const application = await db
+            .collection("sellerApplications")
+            .findOne({ userId: _id, status: "pending" });
+        if (application) {
+            return decideApplication(String(application._id), status, adminId);
+        }
+    }
 
     const seller = await db
         .collection("users")
@@ -153,6 +170,16 @@ export const setSellerStatus = async (id: string, status: SellerDecision) => {
         );
     if (!seller) {
         throw new AppError(409, `This seller cannot be ${status} right now`);
+    }
+
+    // Remember the first approval. The end of a suspension is not a new one.
+    if (status === "approved") {
+        await db
+            .collection("users")
+            .updateOne(
+                { _id, sellerApprovedAt: null },
+                { $set: { sellerApprovedAt: new Date() } }
+            );
     }
 
     await notify(_id, sellerMessages[status]);

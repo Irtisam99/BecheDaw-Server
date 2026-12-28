@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { adminOnly } from "../../middleware/adminOnly.ts";
-import { buyerOnly } from "../../middleware/buyerOnly.ts";
+import { canApply } from "../../middleware/canApply.ts";
 import {
     createApplication,
     decideApplication,
@@ -10,9 +10,9 @@ import {
 
 export const sellerApplicationRoutes = Router();
 
-// Buyers who want to sell
-sellerApplicationRoutes.get("/mine", buyerOnly, getMyApplication);
-sellerApplicationRoutes.post("/", buyerOnly, createApplication);
+// Buyers who want to sell, and new sellers who wait for the approval
+sellerApplicationRoutes.get("/mine", canApply, getMyApplication);
+sellerApplicationRoutes.post("/", canApply, createApplication);
 
 // Admin only
 sellerApplicationRoutes.get("/", adminOnly, getApplications);

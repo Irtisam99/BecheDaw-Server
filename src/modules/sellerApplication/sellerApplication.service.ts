@@ -59,18 +59,31 @@ export const decideApplication = async (
         throw new AppError(409, "This application was already reviewed");
     }
 
+    // A buyer has no sellerStatus. A new seller has "pending" or "rejected".
+    const users = db.collection("users");
     if (status === "approved") {
-        await db.collection("users").updateOne(
-            { _id: application.userId, role: "user" },
+        await users.updateOne(
+            {
+                _id: application.userId,
+                role: { $in: ["user", "seller"] },
+                sellerStatus: { $nin: ["approved", "suspended"] },
+            },
             {
                 $set: {
                     role: "seller",
                     sellerStatus: "approved",
                     businessName: application.businessName,
                     businessDescription: application.businessDescription,
+                    sellerApprovedAt: new Date(), // for the statistics
                     updatedAt: new Date(),
                 },
             }
+        );
+    } else {
+        // A buyer stays a buyer. A new seller is rejected.
+        await users.updateOne(
+            { _id: application.userId, role: "seller", sellerStatus: "pending" },
+            { $set: { sellerStatus: "rejected", updatedAt: new Date() } }
         );
     }
 
@@ -83,7 +96,7 @@ export const decideApplication = async (
     return application;
 };
 
-// The newest application of one buyer, or null if there is none
+// The newest application of one person, or null if there is none
 export const getMyApplication = async (userId: string) => {
     const db = await connectDb();
     return db
@@ -109,4 +122,10 @@ export const createApplication = async (
     if (result.upsertedCount === 0) {
         throw new AppError(409, "You already have an application waiting");
     }
+
+    // A rejected seller who tries again waits for the admin again.
+    await db.collection("users").updateOne(
+        { _id: new ObjectId(userId), role: "seller", sellerStatus: "rejected" },
+        { $set: { sellerStatus: "pending", updatedAt: new Date() } }
+    );
 };
