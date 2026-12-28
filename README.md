@@ -8,8 +8,8 @@ This server keeps the rules of the marketplace: who can sell, which listings are
 
 ## Links
 
-- **Live API:** ADD_LIVE_API_LINK
-- **Live site:** ADD_LIVE_SITE_LINK
+- **Live API:** https://bechedaw-server-one.vercel.app
+- **Live site:** https://bechedaw-red.vercel.app
 - **Client repository:** https://github.com/Irtisam99/BecheDaw
 
 The test logins for all three roles are in the README of the client.
