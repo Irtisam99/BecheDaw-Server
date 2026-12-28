@@ -3,11 +3,15 @@ import { adminOnly } from "../../middleware/adminOnly.ts";
 import {
     deleteListing,
     getAllListings,
+    getFeaturedListings,
     setFeatured,
     setListingStatus,
 } from "./listing.controller.ts";
 
 export const listingRoutes = Router();
+
+// Everyone
+listingRoutes.get("/featured", getFeaturedListings);
 
 // Admin only
 listingRoutes.get("/all", adminOnly, getAllListings);

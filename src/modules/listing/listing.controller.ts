@@ -7,6 +7,10 @@ import {
     listListingsSchema,
 } from "./listing.validation.ts";
 
+export const getFeaturedListings: RequestHandler = async (req, res) => {
+    res.json(await listingService.getFeaturedListings());
+};
+
 export const getAllListings: RequestHandler = async (req, res) => {
     const query = listListingsSchema.parse(req.query);
     res.json(await listingService.getAllListings(query));

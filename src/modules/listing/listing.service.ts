@@ -14,6 +14,44 @@ const sortOptions: Record<ListListings["sort"], Sort> = {
     views: { views: -1, _id: -1 },
 };
 
+// For the homepage: active listings that the admin has featured.
+// Listings of banned or suspended sellers are left out.
+export const getFeaturedListings = async () => {
+    const db = await connectDb();
+
+    return db
+        .collection("listings")
+        .aggregate([
+            { $match: { status: "active", isFeatured: true } },
+            { $sort: { updatedAt: -1, _id: -1 } },
+            ...joinOne("users", "sellerId", "seller", [
+                "sellerStatus",
+                "isBanned",
+            ]),
+            {
+                $match: {
+                    "seller.sellerStatus": "approved",
+                    "seller.isBanned": { $ne: true },
+                },
+            },
+            { $limit: 12 },
+            ...joinOne("categories", "categoryId", "category", ["name"]),
+            // Send only what a listing card shows.
+            {
+                $project: {
+                    title: 1,
+                    description: 1,
+                    images: 1,
+                    price: 1,
+                    condition: 1,
+                    location: 1,
+                    category: 1,
+                },
+            },
+        ])
+        .toArray();
+};
+
 // Every listing on the website, for the admin
 export const getAllListings = async (query: ListListings) => {
     const { status, categoryId, sort, search, page } = query;
