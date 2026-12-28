@@ -4,6 +4,26 @@ import { AppError } from "../../utils/AppError.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
 import type { ListReviews } from "./review.validation.ts";
 
+// For the homepage: the newest good reviews (4 or 5 stars) that have a text
+export const getTestimonials = async () => {
+    const db = await connectDb();
+
+    return db
+        .collection("reviews")
+        .aggregate([
+            { $match: { rating: { $gte: 4 }, comment: { $nin: ["", null] } } },
+            { $sort: { createdAt: -1, _id: -1 } },
+            { $limit: 9 },
+            ...joinOne("users", "reviewerId", "reviewer", [
+                "name",
+                "profileImage",
+            ]),
+            ...joinOne("listings", "listingId", "listing", ["title"]),
+            { $project: { rating: 1, comment: 1, reviewer: 1, listing: 1 } },
+        ])
+        .toArray();
+};
+
 // Every review, for the admin
 export const getAllReviews = async (query: ListReviews) => {
     const { rating, search, page } = query;

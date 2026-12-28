@@ -3,6 +3,10 @@ import { idSchema } from "../../utils/schemas.ts";
 import * as reviewService from "./review.service.ts";
 import { listReviewsSchema } from "./review.validation.ts";
 
+export const getTestimonials: RequestHandler = async (req, res) => {
+    res.json(await reviewService.getTestimonials());
+};
+
 export const getAllReviews: RequestHandler = async (req, res) => {
     const query = listReviewsSchema.parse(req.query);
     res.json(await reviewService.getAllReviews(query));
