@@ -71,7 +71,7 @@ export const deleteCategory = async (id: string) => {
     if (listing) {
         throw new AppError(
             409,
-            "This category has listings, so it cannot be deleted. Make it inactive instead."
+            "This category has listings, so it cannot be deleted. Hide it instead."
         );
     }
 

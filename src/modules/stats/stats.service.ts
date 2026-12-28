@@ -147,13 +147,10 @@ export const getAdminStats = async () => {
             .toArray(),
     ]);
 
-    const pendingSellers = sellerStatuses.pending ?? 0;
-    const approvedSellers = sellerStatuses.approved ?? 0;
-
     return {
         totals: {
             users: roles.user ?? 0,
-            sellers: pendingSellers + approvedSellers,
+            sellers: roles.seller ?? 0,
             listings: Object.values(listingStatuses).reduce((a, b) => a + b, 0),
             orders: totalOrders,
             revenue: revenue[0]?.total ?? 0,
@@ -163,7 +160,7 @@ export const getAdminStats = async () => {
         applicationStatuses,
         // Things that need the admin
         waiting: {
-            sellers: pendingSellers,
+            sellers: sellerStatuses.pending ?? 0,
             applications: applicationStatuses.pending ?? 0,
             listings: listingStatuses.pending ?? 0,
             refunds: refundRequests,
