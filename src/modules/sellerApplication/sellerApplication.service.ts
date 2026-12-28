@@ -5,6 +5,7 @@ import { notify } from "../../utils/notify.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
 import type {
     ApplicationDecision,
+    CreateApplication,
     ListApplications,
 } from "./sellerApplication.validation.ts";
 
@@ -80,4 +81,32 @@ export const decideApplication = async (
             : "Your seller application was not approved."
     );
     return application;
+};
+
+// The newest application of one buyer, or null if there is none
+export const getMyApplication = async (userId: string) => {
+    const db = await connectDb();
+    return db
+        .collection("sellerApplications")
+        .findOne(
+            { userId: new ObjectId(userId) },
+            { sort: { createdAt: -1 }, projection: { reviewedBy: 0 } }
+        );
+};
+
+export const createApplication = async (
+    userId: string,
+    data: CreateApplication
+) => {
+    const db = await connectDb();
+
+    // "upsert" means: find a waiting application, or add this one if there is none.
+    const result = await db.collection("sellerApplications").updateOne(
+        { userId: new ObjectId(userId), status: "pending" },
+        { $setOnInsert: { ...data, createdAt: new Date() } },
+        { upsert: true }
+    );
+    if (result.upsertedCount === 0) {
+        throw new AppError(409, "You already have an application waiting");
+    }
 };
