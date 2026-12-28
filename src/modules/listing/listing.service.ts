@@ -11,50 +11,12 @@ import type {
 } from "./listing.validation.ts";
 
 // "_id" at the end keeps the order steady when two listings are equal.
-const sortOptions: Record<ListListings["sort"], Sort> = {
+export const sortOptions: Record<ListListings["sort"], Sort> = {
     newest: { createdAt: -1, _id: -1 },
     oldest: { createdAt: 1, _id: 1 },
     "price-low": { price: 1, _id: 1 },
     "price-high": { price: -1, _id: -1 },
     views: { views: -1, _id: -1 },
-};
-
-// For the homepage: active listings that the admin has featured.
-// Listings of banned or suspended sellers are left out.
-export const getFeaturedListings = async () => {
-    const db = await connectDb();
-
-    return db
-        .collection("listings")
-        .aggregate([
-            { $match: { status: "active", isFeatured: true } },
-            { $sort: { updatedAt: -1, _id: -1 } },
-            ...joinOne("users", "sellerId", "seller", [
-                "sellerStatus",
-                "isBanned",
-            ]),
-            {
-                $match: {
-                    "seller.sellerStatus": "approved",
-                    "seller.isBanned": { $ne: true },
-                },
-            },
-            { $limit: 12 },
-            ...joinOne("categories", "categoryId", "category", ["name"]),
-            // Send only what a listing card shows.
-            {
-                $project: {
-                    title: 1,
-                    description: 1,
-                    images: 1,
-                    price: 1,
-                    condition: 1,
-                    location: 1,
-                    category: 1,
-                },
-            },
-        ])
-        .toArray();
 };
 
 // Every listing on the website, for the admin
@@ -195,8 +157,16 @@ const checkCategory = async (categoryId: string) => {
 };
 
 // Did someone already pay for this listing, and is the order still going on?
+// Or is someone on the payment page right now?
 const checkNoOpenOrder = async (listingId: ObjectId, message: string) => {
     const db = await connectDb();
+    const reserved = await db
+        .collection("listings")
+        .findOne({ _id: listingId, reservedUntil: { $gt: new Date() } });
+    if (reserved) {
+        throw new AppError(409, "A buyer is paying for this item now. Try again later.");
+    }
+
     const order = await db.collection("orders").findOne({
         listingId,
         status: { $in: ["confirmed", "shipped"] },

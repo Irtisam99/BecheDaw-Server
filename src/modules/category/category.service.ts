@@ -1,6 +1,7 @@
-import { ObjectId } from "mongodb";
+import { type Document, ObjectId } from "mongodb";
 import { connectDb } from "../../config/db.ts";
 import { AppError } from "../../utils/AppError.ts";
+import { visibleListings } from "../listing/listing.helpers.ts";
 import type { CreateCategory, UpdateCategory } from "./category.validation.ts";
 
 // What one category looks like in the database (MongoDB adds _id itself)
@@ -26,34 +27,37 @@ const checkNameIsFree = async (name: string, ownId?: ObjectId) => {
     }
 };
 
+// The active categories, each with the number of listings that visitors can see
+const withListingCount: Document[] = [
+    { $match: { isActive: true } },
+    {
+        $lookup: {
+            from: "listings",
+            localField: "_id",
+            foreignField: "categoryId",
+            as: "listings",
+            pipeline: [...visibleListings(), { $project: { _id: 1 } }],
+        },
+    },
+    // Keep only how many there are, not the listings themselves.
+    { $set: { listingCount: { $size: "$listings" } } },
+    { $unset: "listings" },
+];
+
 // For visitors: only active categories, from A to Z
 export const getActiveCategories = async () => {
     const categories = await getCollection();
-    return categories.find({ isActive: true }).sort({ name: 1 }).toArray();
+    return categories
+        .aggregate([...withListingCount, { $sort: { name: 1 } }])
+        .toArray();
 };
 
 // For the homepage: the 6 active categories with the most active listings
 export const getPopularCategories = async () => {
     const categories = await getCollection();
-
     return categories
         .aggregate([
-            { $match: { isActive: true } },
-            {
-                $lookup: {
-                    from: "listings",
-                    localField: "_id",
-                    foreignField: "categoryId",
-                    as: "listings",
-                    pipeline: [
-                        { $match: { status: "active" } },
-                        { $project: { _id: 1 } },
-                    ],
-                },
-            },
-            // Keep only how many there are, not the listings themselves.
-            { $set: { listingCount: { $size: "$listings" } } },
-            { $unset: "listings" },
+            ...withListingCount,
             { $sort: { listingCount: -1, name: 1 } },
             { $limit: 6 },
         ])

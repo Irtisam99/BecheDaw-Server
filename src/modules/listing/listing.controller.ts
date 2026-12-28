@@ -1,7 +1,9 @@
 import type { RequestHandler } from "express";
 import { idSchema } from "../../utils/schemas.ts";
+import * as publicService from "./listing.public.service.ts";
 import * as listingService from "./listing.service.ts";
 import {
+    browseListingsSchema,
     featuredSchema,
     listingStatusSchema,
     listListingsSchema,
@@ -9,9 +11,29 @@ import {
     saveListingSchema,
 } from "./listing.validation.ts";
 
+// ---------- For visitors ----------
+
 export const getFeaturedListings: RequestHandler = async (req, res) => {
-    res.json(await listingService.getFeaturedListings());
+    res.json(await publicService.getFeaturedListings());
 };
+
+export const browseListings: RequestHandler = async (req, res) => {
+    const query = browseListingsSchema.parse(req.query);
+    res.json(await publicService.browseListings(query));
+};
+
+export const getListing: RequestHandler = async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    res.json(await publicService.getListing(id));
+};
+
+export const countView: RequestHandler = async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    await publicService.countView(id);
+    res.json({ message: "View counted" });
+};
+
+// ---------- For the admin ----------
 
 export const getAllListings: RequestHandler = async (req, res) => {
     const query = listListingsSchema.parse(req.query);

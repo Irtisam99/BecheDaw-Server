@@ -1,13 +1,12 @@
 import type { Collection, Document } from "mongodb";
 
-const PAGE_SIZE = 10;
-
 // Runs a pipeline, but gives back only one page of the result.
 // $facet does two jobs in one trip: it takes the page and counts everything.
 export const paginate = async (
     collection: Collection,
     pipeline: Document[],
-    page: number
+    page: number,
+    pageSize = 10
 ) => {
     const [result] = await collection
         .aggregate([
@@ -15,8 +14,8 @@ export const paginate = async (
             {
                 $facet: {
                     items: [
-                        { $skip: (page - 1) * PAGE_SIZE },
-                        { $limit: PAGE_SIZE },
+                        { $skip: (page - 1) * pageSize },
+                        { $limit: pageSize },
                     ],
                     count: [{ $count: "total" }],
                 },
@@ -29,7 +28,7 @@ export const paginate = async (
         items: result?.items ?? [],
         total,
         page,
-        pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+        pages: Math.max(1, Math.ceil(total / pageSize)),
     };
 };
 

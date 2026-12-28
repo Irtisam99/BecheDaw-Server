@@ -1,6 +1,32 @@
 import { z } from "zod";
 import { idSchema, imageSchema, pageQuery } from "../../utils/schemas.ts";
 
+const conditions = z.enum(
+    ["new", "like-new", "used", "refurbished"],
+    "Choose a condition"
+);
+const price = z.coerce.number().int().min(0).optional().catch(undefined);
+
+// The filters of the browse page. They are in the page address, and people can
+// type anything there. ".catch" ignores a wrong value instead of an error.
+export const browseListingsSchema = z.object({
+    search: z.string().trim().max(100).catch(""),
+    location: z.string().trim().max(80).catch(""),
+    category: idSchema.optional().catch(undefined),
+    // "used,like-new" becomes ["used", "like-new"]
+    condition: z
+        .string()
+        .transform((text) => text.split(","))
+        .pipe(z.array(conditions))
+        .catch([]),
+    minPrice: price,
+    maxPrice: price,
+    sort: z
+        .enum(["newest", "price-low", "price-high", "views"])
+        .catch("newest"),
+    page: z.coerce.number().int().min(1).max(1000).catch(1),
+});
+
 export const listListingsSchema = pageQuery.extend({
     status: z.enum(["pending", "active", "rejected", "sold"]).optional(),
     categoryId: idSchema.optional(),
@@ -36,10 +62,7 @@ export const saveListingSchema = z.object(
             .min(20, "Use at least 20 letters for the description")
             .max(2000, "Use 2000 letters or fewer for the description"),
         categoryId: idSchema,
-        condition: z.enum(
-            ["new", "like-new", "used", "refurbished"],
-            "Choose a condition"
-        ),
+        condition: conditions,
         price: z
             .number("Enter a price")
             .int("Use a price without decimals")
@@ -58,6 +81,7 @@ export const saveListingSchema = z.object(
     "Send the listing details"
 );
 
+export type BrowseListings = z.infer<typeof browseListingsSchema>;
 export type ListListings = z.infer<typeof listListingsSchema>;
 export type ListingDecision = z.infer<typeof listingStatusSchema>["status"];
 export type MyListings = z.infer<typeof myListingsSchema>;
