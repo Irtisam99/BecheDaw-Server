@@ -6,6 +6,10 @@ export const verifySeller: RequestHandler = (req, res, next) => {
         res.status(403).json({ message: "Only sellers can do this" });
         return;
     }
+    if (req.user.sellerStatus === "suspended") {
+        res.status(403).json({ message: "Your seller account is suspended" });
+        return;
+    }
     if (req.user.sellerStatus !== "approved") {
         res.status(403).json({ message: "An admin has to approve your seller account first" });
         return;

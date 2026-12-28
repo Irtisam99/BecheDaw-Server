@@ -1,10 +1,7 @@
 import type { RequestHandler } from "express";
+import { idSchema } from "../../utils/schemas.ts";
 import * as categoryService from "./category.service.ts";
-import {
-    categoryIdSchema,
-    createCategorySchema,
-    updateCategorySchema,
-} from "./category.validation.ts";
+import { createCategorySchema, updateCategorySchema } from "./category.validation.ts";
 
 // Each controller does 3 things: check the data, call the service, send the answer.
 // If something fails, Express sends the error to errorHandler.ts.
@@ -26,14 +23,14 @@ export const createCategory: RequestHandler = async (req, res) => {
 };
 
 export const updateCategory: RequestHandler = async (req, res) => {
-    const id = categoryIdSchema.parse(req.params.id);
+    const id = idSchema.parse(req.params.id);
     const data = updateCategorySchema.parse(req.body);
     const category = await categoryService.updateCategory(id, data);
     res.json(category);
 };
 
 export const deleteCategory: RequestHandler = async (req, res) => {
-    const id = categoryIdSchema.parse(req.params.id);
+    const id = idSchema.parse(req.params.id);
     await categoryService.deleteCategory(id);
     res.json({ message: "Category deleted" });
 };

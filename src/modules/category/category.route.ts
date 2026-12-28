@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { verifyAdmin } from "../../middleware/verifyAdmin.ts";
-import { verifyToken } from "../../middleware/verifyToken.ts";
+import { adminOnly } from "../../middleware/adminOnly.ts";
 import {
     createCategory,
     deleteCategory,
@@ -16,7 +15,7 @@ export const categoryRoutes = Router();
 categoryRoutes.get("/", getActiveCategories);
 
 // Admin only
-categoryRoutes.get("/all", verifyToken, verifyAdmin, getAllCategories);
-categoryRoutes.post("/", verifyToken, verifyAdmin, createCategory);
-categoryRoutes.patch("/:id", verifyToken, verifyAdmin, updateCategory);
-categoryRoutes.delete("/:id", verifyToken, verifyAdmin, deleteCategory);
+categoryRoutes.get("/all", adminOnly, getAllCategories);
+categoryRoutes.post("/", adminOnly, createCategory);
+categoryRoutes.patch("/:id", adminOnly, updateCategory);
+categoryRoutes.delete("/:id", adminOnly, deleteCategory);

@@ -1,20 +1,22 @@
 import type { RequestHandler } from "express";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { ObjectId } from "mongodb";
+import { connectDb } from "../config/db.ts";
 
-// What BetterAuth puts inside the token (see definePayload in the client's auth.ts)
-type TokenUser = {
+// Who is making the request
+type RequestUser = {
     id: string;
     name: string;
     email: string;
     role: "user" | "seller" | "admin";
-    sellerStatus: "pending" | "approved" | "rejected" | null;
+    sellerStatus: "pending" | "approved" | "rejected" | "suspended" | null;
 };
 
 // Tell TypeScript that req.user exists
 declare global {
     namespace Express {
         interface Request {
-            user?: TokenUser;
+            user?: RequestUser;
         }
     }
 }
@@ -32,16 +34,33 @@ export const verifyToken: RequestHandler = async (req, res, next) => {
         return;
     }
 
+    let userId: string;
     try {
-        const { payload } = await jwtVerify<TokenUser>(token, publicKeys, {
+        const { payload } = await jwtVerify<{ id: string }>(token, publicKeys, {
             issuer: clientUrl,
             audience: clientUrl,
         });
-        req.user = payload;
+        userId = payload.id;
     } catch {
         res.status(401).json({ message: "Your login is not valid. Log in again." });
         return;
     }
 
+    // The token can be up to 15 minutes old. Read the user again, so a ban
+    // or a new role works immediately.
+    const db = await connectDb();
+    const user = await db.collection("users").findOne({ _id: new ObjectId(userId) });
+    if (!user || user.isBanned) {
+        res.status(403).json({ message: "This account cannot be used any more" });
+        return;
+    }
+
+    req.user = {
+        id: userId,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        sellerStatus: user.sellerStatus,
+    };
     next();
 };

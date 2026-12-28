@@ -31,11 +31,6 @@ export const updateCategorySchema = categoryFields
     .partial()
     .refine((data) => Object.keys(data).length > 0, "Nothing to update");
 
-// MongoDB ids are always 24 characters, made of 0-9 and a-f.
-export const categoryIdSchema = z
-    .string()
-    .regex(/^[0-9a-f]{24}$/i, "This category id is not valid");
-
 // TypeScript types made from the rules above, so we don't write them twice.
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
