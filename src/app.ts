@@ -4,6 +4,7 @@ import {databaseMiddleware} from "./middleware/databaseMiddleware.ts";
 import {errorHandler, notFound} from "./middleware/errorHandler.ts";
 import {categoryRoutes} from "./modules/category/category.route.ts";
 import {listingRoutes} from "./modules/listing/listing.route.ts";
+import {notificationRoutes} from "./modules/notification/notification.route.ts";
 import {orderRoutes} from "./modules/order/order.route.ts";
 import {paymentRoutes} from "./modules/payment/payment.route.ts";
 import {reviewRoutes} from "./modules/review/review.route.ts";
@@ -27,6 +28,7 @@ app.get("/test",(req,res)=>{
 
 app.use("/categories",categoryRoutes);
 app.use("/listings",listingRoutes);
+app.use("/notifications",notificationRoutes);
 app.use("/orders",orderRoutes);
 app.use("/payments",paymentRoutes);
 app.use("/reviews",reviewRoutes);
