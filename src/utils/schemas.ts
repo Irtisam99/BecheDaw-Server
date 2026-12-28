@@ -18,3 +18,9 @@ export const imageSchema = z.url({
     protocol: /^https$/,
     error: "Add an image link that starts with https",
 });
+
+// A mobile number in Bangladesh, like 01712345678 or +8801712345678
+export const phoneSchema = z
+    .string("Enter a phone number")
+    .trim()
+    .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a number like 01712345678");

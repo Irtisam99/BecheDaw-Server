@@ -3,6 +3,7 @@ import { connectDb } from "../../config/db.ts";
 import { AppError } from "../../utils/AppError.ts";
 import { notify } from "../../utils/notify.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
+import { releaseListing } from "../payment/checkout.service.ts";
 import type {
     ListOrders,
     MyOrders,
@@ -65,8 +66,8 @@ export const decideRefund = async (id: string, decision: RefundDecision) => {
     const _id = new ObjectId(id);
     const db = await connectDb();
 
-    // TODO: when payment is added, send the money back with the payment
-    // company here first. Only continue if that works.
+    // This only saves the decision. The admin sends the money back in the
+    // SSLCommerz merchant panel, with the transaction ID of this order.
     const order = await db.collection("orders").findOneAndUpdate(
         { _id, refundStatus: "requested", paymentStatus: "paid" },
         {
@@ -220,7 +221,7 @@ export const cancelOrder = async (id: string, buyerId: string) => {
         },
         { status: "cancelled" }
     );
-    await notify(order.sellerId, `Order ${shortId(order._id)} was cancelled.`);
+    await releaseListing(order.listingId, order.buyerId); // others can buy it now
     return order;
 };
 

@@ -11,3 +11,10 @@ export const notify = async (userId: ObjectId, message: string) => {
         createdAt: new Date(),
     });
 };
+
+// Saves the same message for every admin.
+export const notifyAdmins = async (message: string) => {
+    const db = await connectDb();
+    const admins = await db.collection("users").find({ role: "admin" }).toArray();
+    await Promise.all(admins.map((admin) => notify(admin._id, message)));
+};
