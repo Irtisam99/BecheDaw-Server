@@ -5,6 +5,7 @@ import {
     deleteCategory,
     getActiveCategories,
     getAllCategories,
+    getPopularCategories,
     updateCategory,
 } from "./category.controller.ts";
 
@@ -13,6 +14,7 @@ export const categoryRoutes = Router();
 
 // Everyone
 categoryRoutes.get("/", getActiveCategories);
+categoryRoutes.get("/popular", getPopularCategories);
 
 // Admin only
 categoryRoutes.get("/all", adminOnly, getAllCategories);

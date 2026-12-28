@@ -32,6 +32,34 @@ export const getActiveCategories = async () => {
     return categories.find({ isActive: true }).sort({ name: 1 }).toArray();
 };
 
+// For the homepage: the 6 active categories with the most active listings
+export const getPopularCategories = async () => {
+    const categories = await getCollection();
+
+    return categories
+        .aggregate([
+            { $match: { isActive: true } },
+            {
+                $lookup: {
+                    from: "listings",
+                    localField: "_id",
+                    foreignField: "categoryId",
+                    as: "listings",
+                    pipeline: [
+                        { $match: { status: "active" } },
+                        { $project: { _id: 1 } },
+                    ],
+                },
+            },
+            // Keep only how many there are, not the listings themselves.
+            { $set: { listingCount: { $size: "$listings" } } },
+            { $unset: "listings" },
+            { $sort: { listingCount: -1, name: 1 } },
+            { $limit: 6 },
+        ])
+        .toArray();
+};
+
 // For the admin: inactive ones too
 export const getAllCategories = async () => {
     const categories = await getCollection();

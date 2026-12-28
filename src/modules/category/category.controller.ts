@@ -11,6 +11,10 @@ export const getActiveCategories: RequestHandler = async (req, res) => {
     res.json(categories);
 };
 
+export const getPopularCategories: RequestHandler = async (req, res) => {
+    res.json(await categoryService.getPopularCategories());
+};
+
 export const getAllCategories: RequestHandler = async (req, res) => {
     const categories = await categoryService.getAllCategories();
     res.json(categories);
