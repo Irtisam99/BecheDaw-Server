@@ -25,6 +25,7 @@ export const refundSchema = z.object({
 export const myOrdersSchema = pageQuery.extend({
     status: statusSchema.optional(),
     toReview: z.literal("true").optional(), // only delivered, without a review
+    refund: z.literal("requested").optional(), // only with a refund request
 });
 
 export const saleStatusSchema = z.object({

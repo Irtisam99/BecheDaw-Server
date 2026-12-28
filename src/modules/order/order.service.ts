@@ -247,7 +247,7 @@ export const requestRefund = async (
 };
 
 export const getMySales = async (sellerId: string, query: MyOrders) => {
-    const { status, search, page } = query;
+    const { status, refund, search, page } = query;
     const db = await connectDb();
 
     return paginate(
@@ -257,6 +257,7 @@ export const getMySales = async (sellerId: string, query: MyOrders) => {
                 $match: {
                     sellerId: new ObjectId(sellerId),
                     ...(status && { status }),
+                    ...(refund && { refundStatus: refund }),
                 },
             },
             ...joinOne("users", "buyerId", "buyer", [
