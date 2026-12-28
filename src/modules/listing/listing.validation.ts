@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PRICE, MIN_PRICE } from "../../config/prices.ts";
 import { idSchema, imageSchema, pageQuery } from "../../utils/schemas.ts";
 
 const conditions = z.enum(
@@ -66,8 +67,8 @@ export const saveListingSchema = z.object(
         price: z
             .number("Enter a price")
             .int("Use a price without decimals")
-            .min(1, "The price must be more than 0")
-            .max(10_000_000, "The price is too high"),
+            .min(MIN_PRICE, "The lowest price is ৳10")
+            .max(MAX_PRICE, "The highest price is ৳5,00,000"),
         location: z
             .string("Enter a location")
             .trim()

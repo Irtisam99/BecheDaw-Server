@@ -1,5 +1,6 @@
 import { type ClientSession, ObjectId } from "mongodb";
 import { connectDb } from "../../config/db.ts";
+import { MAX_PRICE, MIN_PRICE } from "../../config/prices.ts";
 import { AppError } from "../../utils/AppError.ts";
 import { notify, notifyAdmins } from "../../utils/notify.ts";
 import { joinOne } from "../../utils/query.ts";
@@ -8,10 +9,6 @@ import { checkPayment, openPaymentPage } from "./gateway.ts";
 import type { Checkout } from "./payment.validation.ts";
 
 const minutes = (count: number) => count * 60 * 1000;
-
-// SSLCommerz only accepts payments between these two amounts.
-const MIN_AMOUNT = 10;
-const MAX_AMOUNT = 500_000;
 
 // There is only one of every item. While a buyer is paying, nobody else can
 // start to pay for the same item.
@@ -78,7 +75,7 @@ export const startCheckout = async (
     if (listing.sellerId.equals(buyerId)) {
         throw new AppError(409, "This is your own item, so you cannot buy it");
     }
-    if (listing.price < MIN_AMOUNT || listing.price > MAX_AMOUNT) {
+    if (listing.price < MIN_PRICE || listing.price > MAX_PRICE) {
         throw new AppError(409, "Online payment works from ৳10 to ৳5,00,000");
     }
 
