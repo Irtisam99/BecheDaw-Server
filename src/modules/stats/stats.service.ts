@@ -66,7 +66,7 @@ export const getAdminStats = async () => {
         // The 5 sellers who earned the most
         orders
             .aggregate([
-                { $match: { paymentStatus: "paid" } },
+                { $match: { paymentStatus: "paid", status: { $ne: "cancelled" } } },
                 {
                     $group: {
                         _id: "$sellerId",
@@ -140,7 +140,12 @@ export const getSellerStats = async (id: string) => {
     const months = getLastMonths();
     const since = startOfMonth(months[0]!);
     const isMine = { sellerId, status: { $ne: "removed" } };
-    const isPaid = { sellerId, paymentStatus: "paid" };
+    // "cancelled" and paid: the money came too late, so the buyer gets it back.
+    const isPaid = {
+        sellerId,
+        paymentStatus: "paid",
+        status: { $ne: "cancelled" },
+    };
 
     const [
         listingStatuses,

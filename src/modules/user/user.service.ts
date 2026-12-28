@@ -54,7 +54,13 @@ export const getUserDetails = async (id: string) => {
         db
             .collection("orders")
             .aggregate([
-                { $match: { sellerId: _id, paymentStatus: "paid" } },
+                {
+                    $match: {
+                        sellerId: _id,
+                        paymentStatus: "paid",
+                        status: { $ne: "cancelled" },
+                    },
+                },
                 {
                     $group: {
                         _id: null,
