@@ -3,7 +3,7 @@ import { connectDb } from "../../config/db.ts";
 import { AppError } from "../../utils/AppError.ts";
 import { notify } from "../../utils/notify.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
-import type { ListUsers, SellerDecision } from "./user.validation.ts";
+import type { ListUsers, SellerDecision, UpdateMe } from "./user.validation.ts";
 
 export const getUsers = async (query: ListUsers) => {
     const { role, sellerStatus, search, page } = query;
@@ -46,7 +46,7 @@ export const getUserDetails = async (id: string) => {
             .toArray(),
         db
             .collection("listings")
-            .find({ sellerId: _id })
+            .find({ sellerId: _id, status: { $ne: "removed" } })
             .project({ title: 1, price: 1, status: 1, images: 1 })
             .sort({ createdAt: -1 })
             .limit(5)
@@ -151,4 +151,98 @@ export const setSellerStatus = async (id: string, status: SellerDecision) => {
 
     await notify(_id, sellerMessages[status]);
     return seller;
+};
+
+// ---------- My own account ----------
+
+export const getMe = async (id: string) => {
+    const db = await connectDb();
+    return db
+        .collection("users")
+        .findOne({ _id: new ObjectId(id) }, { projection: { wishlist: 0 } });
+};
+
+export const updateMe = async (id: string, data: UpdateMe) => {
+    const _id = new ObjectId(id);
+    const { businessName, businessDescription, ...personal } = data;
+    const db = await connectDb();
+    const users = db.collection("users");
+
+    await users.updateOne(
+        { _id },
+        { $set: { ...personal, updatedAt: new Date() } }
+    );
+
+    // Only sellers have a business. "role: seller" makes sure of that.
+    if (businessName !== undefined && businessDescription !== undefined) {
+        await users.updateOne(
+            { _id, role: "seller" },
+            { $set: { businessName, businessDescription } }
+        );
+    }
+    return getMe(id);
+};
+
+// The saved listings, newest saved first. Rejected and removed ones are left out.
+export const getWishlist = async (id: string) => {
+    const db = await connectDb();
+
+    return db
+        .collection("users")
+        .aggregate([
+            { $match: { _id: new ObjectId(id) } },
+            // One row for each saved id. "place" remembers its position.
+            { $unwind: { path: "$wishlist", includeArrayIndex: "place" } },
+            {
+                $lookup: {
+                    from: "listings",
+                    localField: "wishlist",
+                    foreignField: "_id",
+                    as: "listing",
+                    pipeline: [{ $match: { status: { $in: ["active", "sold"] } } }],
+                },
+            },
+            { $unwind: "$listing" },
+            { $sort: { place: -1 } },
+            { $replaceRoot: { newRoot: "$listing" } },
+            ...joinOne("categories", "categoryId", "category", ["name"]),
+            {
+                $project: {
+                    title: 1,
+                    description: 1,
+                    images: 1,
+                    price: 1,
+                    condition: 1,
+                    location: 1,
+                    status: 1,
+                    category: 1,
+                },
+            },
+        ])
+        .toArray();
+};
+
+export const addToWishlist = async (id: string, listingId: string) => {
+    const _id = new ObjectId(listingId);
+    const db = await connectDb();
+
+    const listing = await db
+        .collection("listings")
+        .findOne({ _id, status: "active" });
+    if (!listing) throw new AppError(404, "This listing is not for sale any more");
+
+    // $addToSet does nothing if the listing is already saved.
+    await db
+        .collection("users")
+        .updateOne({ _id: new ObjectId(id) }, { $addToSet: { wishlist: _id } });
+};
+
+export const removeFromWishlist = async (id: string, listingId: string) => {
+    const db = await connectDb();
+    await db
+        .collection<{ wishlist: ObjectId[] }>("users")
+        .updateOne(
+            { _id: new ObjectId(id) },
+            { $pull: { wishlist: new ObjectId(listingId) } }
+        );
 };
