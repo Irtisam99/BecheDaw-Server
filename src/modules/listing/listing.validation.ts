@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, pageQuery } from "../../utils/schemas.ts";
+import { idSchema, imageSchema, pageQuery } from "../../utils/schemas.ts";
 
 export const listListingsSchema = pageQuery.extend({
     status: z.enum(["pending", "active", "rejected", "sold"]).optional(),
@@ -17,5 +17,48 @@ export const featuredSchema = z.object({
     isFeatured: z.boolean("isFeatured must be true or false"),
 });
 
+export const myListingsSchema = pageQuery.extend({
+    status: z.enum(["pending", "active", "rejected", "sold"]).optional(),
+});
+
+// Creating and editing use the same form, so they have the same rules.
+// status, views and sellerId are not here: a seller must not choose them.
+export const saveListingSchema = z.object(
+    {
+        title: z
+            .string("Enter a title")
+            .trim()
+            .min(5, "Use at least 5 letters for the title")
+            .max(80, "Use 80 letters or fewer for the title"),
+        description: z
+            .string("Enter a description")
+            .trim()
+            .min(20, "Use at least 20 letters for the description")
+            .max(2000, "Use 2000 letters or fewer for the description"),
+        categoryId: idSchema,
+        condition: z.enum(
+            ["new", "like-new", "used", "refurbished"],
+            "Choose a condition"
+        ),
+        price: z
+            .number("Enter a price")
+            .int("Use a price without decimals")
+            .min(1, "The price must be more than 0")
+            .max(10_000_000, "The price is too high"),
+        location: z
+            .string("Enter a location")
+            .trim()
+            .min(3, "Enter an area and a city")
+            .max(80, "Use 80 letters or fewer for the location"),
+        images: z
+            .array(imageSchema)
+            .min(1, "Add at least 1 photo")
+            .max(5, "Add 5 photos or fewer"),
+    },
+    "Send the listing details"
+);
+
 export type ListListings = z.infer<typeof listListingsSchema>;
 export type ListingDecision = z.infer<typeof listingStatusSchema>["status"];
+export type MyListings = z.infer<typeof myListingsSchema>;
+export type SaveListing = z.infer<typeof saveListingSchema>;

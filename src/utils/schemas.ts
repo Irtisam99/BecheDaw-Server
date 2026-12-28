@@ -12,3 +12,9 @@ export const pageQuery = z.object({
     search: z.string().trim().max(100).default(""),
     page: z.coerce.number().int().min(1).default(1),
 });
+
+// A link to a picture, like the one imgbb gives us
+export const imageSchema = z.url({
+    protocol: /^https$/,
+    error: "Add an image link that starts with https",
+});

@@ -3,7 +3,12 @@ import { connectDb } from "../../config/db.ts";
 import { AppError } from "../../utils/AppError.ts";
 import { notify } from "../../utils/notify.ts";
 import { joinOne, paginate, searchIn } from "../../utils/query.ts";
-import type { ListingDecision, ListListings } from "./listing.validation.ts";
+import type {
+    ListingDecision,
+    ListListings,
+    MyListings,
+    SaveListing,
+} from "./listing.validation.ts";
 
 // "_id" at the end keeps the order steady when two listings are equal.
 const sortOptions: Record<ListListings["sort"], Sort> = {
@@ -62,7 +67,8 @@ export const getAllListings = async (query: ListListings) => {
         [
             {
                 $match: {
-                    ...(status && { status }),
+                    // "removed" listings are only kept for old orders.
+                    status: status ?? { $ne: "removed" },
                     ...(categoryId && { categoryId: new ObjectId(categoryId) }),
                     ...searchIn(["title", "description", "location"], search),
                 },
@@ -143,4 +149,128 @@ export const deleteListing = async (id: string) => {
         listing.sellerId,
         `Your listing "${listing.title}" was removed by an admin.`
     );
+};
+
+// ---------- For sellers: their own listings ----------
+
+export const getMyListings = async (sellerId: string, query: MyListings) => {
+    const { status, search, page } = query;
+    const db = await connectDb();
+
+    return paginate(
+        db.collection("listings"),
+        [
+            {
+                $match: {
+                    sellerId: new ObjectId(sellerId),
+                    status: status ?? { $ne: "removed" },
+                    ...searchIn(["title", "location"], search),
+                },
+            },
+            { $sort: sortOptions.newest },
+            ...joinOne("categories", "categoryId", "category", ["name"]),
+        ],
+        page
+    );
+};
+
+export const getMyListing = async (id: string, sellerId: string) => {
+    const db = await connectDb();
+    const listing = await db.collection("listings").findOne({
+        _id: new ObjectId(id),
+        sellerId: new ObjectId(sellerId),
+        status: { $ne: "removed" },
+    });
+    if (!listing) throw new AppError(404, "Listing not found");
+    return listing;
+};
+
+// The seller must pick a category that exists and is not hidden.
+const checkCategory = async (categoryId: string) => {
+    const db = await connectDb();
+    const category = await db
+        .collection("categories")
+        .findOne({ _id: new ObjectId(categoryId), isActive: true });
+    if (!category) throw new AppError(400, "Choose another category");
+};
+
+// Did someone already pay for this listing, and is the order still going on?
+const checkNoOpenOrder = async (listingId: ObjectId, message: string) => {
+    const db = await connectDb();
+    const order = await db.collection("orders").findOne({
+        listingId,
+        status: { $in: ["confirmed", "shipped"] },
+    });
+    if (order) throw new AppError(409, message);
+};
+
+export const createListing = async (sellerId: string, data: SaveListing) => {
+    await checkCategory(data.categoryId);
+
+    const db = await connectDb();
+    const now = new Date();
+    const listing = {
+        ...data,
+        categoryId: new ObjectId(data.categoryId),
+        sellerId: new ObjectId(sellerId),
+        status: "pending", // an admin has to approve it first
+        isFeatured: false,
+        views: 0,
+        createdAt: now,
+        updatedAt: now,
+    };
+    const result = await db.collection("listings").insertOne(listing);
+    return { ...listing, _id: result.insertedId };
+};
+
+export const updateMyListing = async (
+    id: string,
+    sellerId: string,
+    data: SaveListing
+) => {
+    const _id = new ObjectId(id);
+    await checkCategory(data.categoryId);
+    await checkNoOpenOrder(_id, "Someone bought this item, so it cannot change now");
+
+    const db = await connectDb();
+    const listing = await db.collection("listings").findOneAndUpdate(
+        {
+            _id,
+            sellerId: new ObjectId(sellerId),
+            status: { $in: ["pending", "active", "rejected"] },
+        },
+        {
+            $set: {
+                ...data,
+                categoryId: new ObjectId(data.categoryId),
+                // The admin approved the old version, so check the new one too.
+                status: "pending",
+                isFeatured: false,
+                updatedAt: new Date(),
+            },
+        },
+        { returnDocument: "after" }
+    );
+    if (!listing) throw new AppError(409, "This listing cannot be changed now");
+    return listing;
+};
+
+export const deleteMyListing = async (id: string, sellerId: string) => {
+    const { _id } = await getMyListing(id, sellerId); // stops if it is not theirs
+    await checkNoOpenOrder(_id, "Someone bought this item. Finish that order first.");
+
+    const db = await connectDb();
+    const listings = db.collection("listings");
+    const order = await db.collection("orders").findOne({ listingId: _id });
+
+    // Old orders still need the title and photo. So a listing with orders is
+    // only hidden, and a listing without orders is really deleted.
+    if (order) {
+        await listings.updateOne(
+            { _id },
+            { $set: { status: "removed", isFeatured: false, updatedAt: new Date() } }
+        );
+    } else {
+        await listings.deleteOne({ _id });
+    }
 };
