@@ -3,6 +3,7 @@ import cors from "cors";
 import {databaseMiddleware} from "./middleware/databaseMiddleware.ts";
 import {errorHandler, notFound} from "./middleware/errorHandler.ts";
 import {categoryRoutes} from "./modules/category/category.route.ts";
+import {contactRoutes} from "./modules/contact/contact.route.ts";
 import {listingRoutes} from "./modules/listing/listing.route.ts";
 import {notificationRoutes} from "./modules/notification/notification.route.ts";
 import {orderRoutes} from "./modules/order/order.route.ts";
@@ -27,6 +28,7 @@ app.get("/test",(req,res)=>{
 })
 
 app.use("/categories",categoryRoutes);
+app.use("/contact",contactRoutes);
 app.use("/listings",listingRoutes);
 app.use("/notifications",notificationRoutes);
 app.use("/orders",orderRoutes);
